@@ -18,7 +18,7 @@
 <img src="docs/media/screenshot-dark.png" width="360" alt="History in dark mode">
 <img src="docs/media/screenshot-settings.png" width="360" alt="Settings">
 
-[Watch the full demo with sound (MP4)](docs/media/demo.mp4)
+[Watch the full demo(MP4)](docs/media/demo.mp4)
 
 </div>
 
