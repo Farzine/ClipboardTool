@@ -17,10 +17,10 @@ struct EditorView: View {
             HStack {
                 if isNew {
                     Text("New item")
-                        .font(.system(size: 18, weight: .bold))
+                        .font(Theme.Typography.cardTitle)
                 } else {
                     Text("Edit item")
-                        .font(.system(size: 18, weight: .bold))
+                        .font(Theme.Typography.cardTitle)
                 }
                 Spacer()
                 CloseButton {
@@ -29,50 +29,43 @@ struct EditorView: View {
             }
 
             TextEditor(text: editorText)
-                .font(.system(size: 13, design: .monospaced))
+                .font(Theme.Typography.mono)
                 .scrollContentBackground(.hidden)
-                .padding(8)
+                .padding(Theme.Space.s)
                 .background(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
                         .fill(Theme.fieldFill)
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
                         .strokeBorder(focused ? Theme.accent : Theme.border, lineWidth: focused ? 1.5 : 1)
                 )
                 .focused($focused)
+                .animation(Theme.Motion.hover, value: focused)
 
             HStack(spacing: 10) {
                 Text("Characters: \(text.count)")
-                    .font(.system(size: 12))
+                    .font(Theme.Typography.secondary)
                     .monospacedDigit()
                     .foregroundStyle(Color.secondary)
                 Text("⌘↩ saves · Esc cancels")
-                    .font(.system(size: 11))
+                    .font(Theme.Typography.caption)
                     .foregroundStyle(.tertiary)
                 Spacer()
                 Button("Cancel") {
                     model.cancelEditor()
                 }
-                .buttonStyle(AccentButtonStyle(kind: .secondary))
+                .themedButton(.secondary)
                 Button("Save") {
                     model.commitEditor()
                 }
-                .buttonStyle(AccentButtonStyle())
+                .themedButton()
                 .disabled(text.isEmpty)
             }
         }
-        .padding(22)
-        .frame(width: 560, height: 430)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Theme.cardFill)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Theme.border)
-        )
-        .shadow(color: Color.black.opacity(0.3), radius: 24, y: 8)
+        .padding(Theme.Space.card)
+        .frame(width: Theme.Size.editorCard.width, height: Theme.Size.editorCard.height)
+        .glassSurface(radius: Theme.Radius.card, elevated: true)
         .onAppear {
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(80))

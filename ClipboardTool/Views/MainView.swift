@@ -1,4 +1,3 @@
-import StoreKit
 import SwiftUI
 
 /// The popover content: header, search, tabs, history list and footer.
@@ -9,8 +8,15 @@ struct MainView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var prefs: Preferences
     @FocusState var searchFocused: Bool
-    @Environment(\.requestReview) var requestReview
-    @Environment(\.openURL) var openURL
+    @Namespace private var segmentNamespace
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+#if compiler(>=6.0)
+    @Environment(\.appearsActive) var appearsActive
+#else
+    // Older SDKs (before macOS 15) don't have appearsActive.
+    @Environment(\.controlActiveState) var controlActiveState
+    private var appearsActive: Bool { controlActiveState == .key }
+#endif
 
     init(model: AppModel, prefs: Preferences) {
         self.model = model
@@ -19,7 +25,7 @@ struct MainView: View {
 
     var body: some View {
         ZStack {
-            VStack(spacing: 14) {
+            VStack(spacing: Theme.Space.section) {
                 header
                 controlsRow
                 Group {
@@ -32,9 +38,9 @@ struct MainView: View {
                 .frame(maxHeight: .infinity)
                 footer
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 14)
-            .padding(.bottom, 10)
+            .padding(.horizontal, Theme.Space.l)
+            .padding(.top, Theme.Space.popoverTop)
+            .padding(.bottom, Theme.Space.popoverBottom)
 
             if model.showSettings {
                 OverlayContainer(onDismiss: { model.showSettings = false }) {
@@ -54,14 +60,14 @@ struct MainView: View {
                     ToastView(toast: toast, onUndo: { model.undoDelete() })
                         .padding(.bottom, 54)
                 }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
         }
         .frame(width: Self.width, height: Self.height)
         .tint(Theme.accent)
-        .animation(.easeOut(duration: 0.15), value: model.showSettings)
-        .animation(.easeOut(duration: 0.15), value: model.editor != nil)
-        .animation(.easeOut(duration: 0.2), value: model.toast)
+        .animation(Theme.Motion.fade, value: model.showSettings)
+        .animation(Theme.Motion.fade, value: model.editor != nil)
+        .animation(reduceMotion ? Theme.Motion.fade : Theme.Motion.toast, value: model.toast)
         .onChange(of: model.focusSearchToken) { _, _ in
             focusSearch()
         }
@@ -73,16 +79,17 @@ struct MainView: View {
     // MARK: - Header
 
     private var header: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Theme.Space.m) {
             Text(verbatim: AppInfo.name)
-                .font(.system(size: 18, weight: .bold))
+                .font(Theme.Typography.title)
             if !prefs.captureEnabled {
                 Text("Paused")
-                    .font(.system(size: 11, weight: .bold))
-                    .padding(.horizontal, 8)
+                    .font(Theme.Typography.pill)
+                    .padding(.horizontal, Theme.Space.s)
                     .padding(.vertical, 3)
-                    .foregroundStyle(Color.orange)
-                    .background(Capsule().fill(Color.orange.opacity(0.18)))
+                    .foregroundStyle(Theme.warningText)
+                    .background(Capsule().fill(Theme.warning.opacity(0.18)))
+                    .transition(.opacity)
             }
             Spacer()
             Button {
@@ -90,15 +97,13 @@ struct MainView: View {
             } label: {
                 Image(systemName: "gearshape")
                     .font(.system(size: 16, weight: .medium))
+                    .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(Theme.accent)
                     .frame(width: 34, height: 30)
-                    .background(
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .fill(Theme.accent.opacity(0.14))
-                    )
+                    .glassSurface(radius: Theme.Radius.control, tint: Theme.accent.opacity(0.14), interactive: true)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableStyle())
             .help("Settings")
 
             Divider()
@@ -118,38 +123,42 @@ struct MainView: View {
     // MARK: - Search and tabs
 
     private var controlsRow: some View {
-        HStack(spacing: 12) {
-            searchField
-            Spacer(minLength: 8)
-            HStack(spacing: 2) {
-                SegmentButton(title: "All", systemImage: "list.clipboard", isSelected: model.tab == .all) {
-                    model.tab = .all
+        GlassGroup {
+            HStack(spacing: Theme.Space.m) {
+                searchField
+                Spacer(minLength: Theme.Space.s)
+                HStack(spacing: Theme.Space.hairline) {
+                    SegmentButton(title: "All", systemImage: "list.clipboard", isSelected: model.tab == .all,
+                                  namespace: segmentNamespace) {
+                        model.tab = .all
+                    }
+                    SegmentButton(title: "Favorites", systemImage: "star", isSelected: model.tab == .favorites,
+                                  namespace: segmentNamespace) {
+                        model.tab = .favorites
+                    }
+                    Divider()
+                        .frame(height: 20)
+                        .padding(.horizontal, Theme.Space.hairline)
+                    SegmentButton(title: "Shortcuts", systemImage: "keyboard", isSelected: model.tab == .shortcuts,
+                                  namespace: segmentNamespace) {
+                        model.tab = .shortcuts
+                    }
                 }
-                SegmentButton(title: "Favorites", systemImage: "star", isSelected: model.tab == .favorites) {
-                    model.tab = .favorites
-                }
-                Divider()
-                    .frame(height: 20)
-                    .padding(.horizontal, 2)
-                SegmentButton(title: "Shortcuts", systemImage: "keyboard", isSelected: model.tab == .shortcuts) {
-                    model.tab = .shortcuts
-                }
+                .padding(Theme.Space.xs)
+                .glassSurface(radius: Theme.Radius.segment)
+                .animation(reduceMotion ? nil : Theme.Motion.snappy, value: model.tab)
             }
-            .padding(4)
-            .background(
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(Theme.segmentFill)
-            )
         }
     }
 
     private var searchField: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Theme.Space.s) {
             Image(systemName: "magnifyingglass")
-                .foregroundStyle(Color.secondary)
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(searchGlows ? Theme.accent : Color.secondary)
             TextField("Search history", text: $model.searchText)
                 .textFieldStyle(.plain)
-                .font(.system(size: 14))
+                .font(Theme.Typography.field)
                 .focused($searchFocused)
             if !model.searchText.isEmpty {
                 Button {
@@ -163,55 +172,30 @@ struct MainView: View {
             }
         }
         .padding(.horizontal, 10)
-        .frame(width: 250, height: 34)
-        .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(Theme.fieldFill)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .strokeBorder(searchFocused ? Theme.accent : Theme.border, lineWidth: searchFocused ? 1.5 : 1)
-        )
+        .frame(width: Theme.Size.searchWidth, height: Theme.Size.control)
+        .glassSurface(radius: Theme.Radius.control)
+        .overlay {
+            if searchGlows {
+                GlowRing(radius: Theme.Radius.control)
+                    .transition(.opacity)
+            }
+        }
+        .animation(Theme.Motion.fade, value: searchGlows)
+    }
+
+    /// The glow shows only while the search field has focus in the key popover.
+    private var searchGlows: Bool {
+        searchFocused && appearsActive
     }
 
     // MARK: - Footer
 
     private var footer: some View {
-        HStack {
-            Button {
-                if let url = AppInfo.feedbackURL { openURL(url) }
-            } label: {
-                Text("Suggest a feature")
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(Theme.accent)
-
-            Spacer()
-
-            Text(verbatim: "v\(AppInfo.version)")
-                .font(.system(size: 11))
-                .foregroundStyle(.tertiary)
-
-            Spacer()
-
-            Button {
-                if let url = AppInfo.reviewURL {
-                    openURL(url)
-                } else {
-                    requestReview()
-                }
-            } label: {
-                HStack(spacing: 5) {
-                    Text("Rate us")
-                    Image(systemName: "star.fill")
-                        .foregroundStyle(Color.yellow)
-                }
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(Theme.accent)
-        }
-        .font(.system(size: 14, weight: .medium))
-        .padding(.horizontal, 4)
+        Text(verbatim: "v\(AppInfo.version)")
+            .font(Theme.Typography.caption)
+            .monospacedDigit()
+            .foregroundStyle(.tertiary)
+            .frame(maxWidth: .infinity, minHeight: 18)
     }
 
     private func focusSearch() {

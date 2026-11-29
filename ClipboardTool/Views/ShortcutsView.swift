@@ -32,13 +32,13 @@ struct ShortcutsView: View {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Global shortcut")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(Theme.Typography.section)
                     HStack(spacing: 16) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Open Clipboard Tool from any app")
-                                .font(.system(size: 13.5, weight: .medium))
+                                .font(Theme.Typography.bodyMedium)
                             Text("Click the box, then press the keys you want to use. Include ⌘, ⌥ or ⌃.")
-                                .font(.system(size: 12))
+                                .font(Theme.Typography.secondary)
                                 .foregroundStyle(Color.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -47,65 +47,66 @@ struct ShortcutsView: View {
                     }
                     .padding(14)
                     .background(
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        RoundedRectangle(cornerRadius: Theme.Radius.segment, style: .continuous)
                             .fill(Theme.subtleFill)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .strokeBorder(Theme.border)
+                        RoundedRectangle(cornerRadius: Theme.Radius.segment, style: .continuous)
+                            .strokeBorder(Theme.hairline)
                     )
                 }
 
                 VStack(alignment: .leading, spacing: 10) {
                     Text("In the Clipboard Tool window")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(Theme.Typography.section)
                     VStack(spacing: 0) {
                         ForEach(hints) { hint in
                             HStack {
                                 Text(hint.title)
-                                    .font(.system(size: 13.5))
+                                    .font(Theme.Typography.body)
                                 Spacer()
                                 Text(verbatim: hint.keys)
-                                    .font(.system(size: 12.5, weight: .semibold, design: .rounded))
-                                    .padding(.horizontal, 8)
+                                    .font(Theme.Typography.keycap)
+                                    .padding(.horizontal, Theme.Space.s)
                                     .padding(.vertical, 3)
                                     .background(
-                                        RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                            .fill(Theme.badgeFill)
+                                        RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous)
+                                            .fill(Theme.quietBadgeFill)
+                                            .shadow(color: Theme.hairline, radius: 0, y: 1)
+                                    )
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous)
+                                            .strokeBorder(Theme.border, lineWidth: 0.75)
                                     )
                             }
                             .padding(.horizontal, 14)
                             .padding(.vertical, 9)
                             if hint.id < hints.count - 1 {
-                                Divider()
+                                Rectangle()
+                                    .fill(Theme.hairline)
+                                    .frame(height: 1)
+                                    .padding(.horizontal, 14)
                             }
                         }
                     }
                     .background(
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        RoundedRectangle(cornerRadius: Theme.Radius.segment, style: .continuous)
                             .fill(Theme.subtleFill)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .strokeBorder(Theme.border)
+                        RoundedRectangle(cornerRadius: Theme.Radius.segment, style: .continuous)
+                            .strokeBorder(Theme.hairline)
                     )
                 }
 
                 Text("Tip: click an item to copy it, then press ⌘V in any app to paste.")
-                    .font(.system(size: 12))
+                    .font(Theme.Typography.secondary)
                     .foregroundStyle(Color.secondary)
             }
-            .padding(16)
+            .padding(Theme.Space.l)
         }
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Theme.subtleFill)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(Theme.border, lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous))
+        .glassSurface(radius: Theme.Radius.panel)
     }
 }
 
@@ -129,23 +130,24 @@ struct ShortcutRecorder: View {
                         Text("Record shortcut")
                     }
                 }
-                .font(.system(size: 13.5, weight: .semibold))
-                .foregroundStyle(model.isRecordingShortcut ? Theme.accent : Color.primary)
+                .font(Theme.Typography.keycap)
+                .foregroundStyle(model.isRecordingShortcut ? Theme.accentText : Color.primary)
                 .frame(minWidth: 130)
-                .padding(.horizontal, 12)
+                .padding(.horizontal, Theme.Space.m)
                 .padding(.vertical, 7)
                 .background(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
                         .fill(Theme.fieldFill)
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
                         .strokeBorder(model.isRecordingShortcut ? Theme.accent : Theme.border,
                                       lineWidth: model.isRecordingShortcut ? 1.5 : 1)
                 )
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableStyle())
+            .animation(Theme.Motion.hover, value: model.isRecordingShortcut)
 
             if !model.isRecordingShortcut {
                 if prefs.hotKey != nil {

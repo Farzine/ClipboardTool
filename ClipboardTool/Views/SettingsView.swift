@@ -10,18 +10,18 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text("Settings")
-                    .font(.system(size: 20, weight: .bold))
+                    .font(Theme.Typography.cardTitle)
                 Spacer()
                 CloseButton {
                     model.showSettings = false
                 }
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, Theme.Space.xl)
             .padding(.top, 18)
             .padding(.bottom, 10)
 
             SettingsTabBar(selection: $model.settingsTab)
-                .padding(.horizontal, 24)
+                .padding(.horizontal, Theme.Space.xl)
 
             ScrollView {
                 Group {
@@ -34,45 +34,26 @@ struct SettingsView: View {
                         LanguageSettingsView(model: model, prefs: prefs)
                     }
                 }
-                .padding(.horizontal, 32)
-                .padding(.bottom, 12)
+                .padding(.horizontal, Theme.Space.settingsContent)
+                .padding(.bottom, Theme.Space.m)
             }
         }
-        .frame(width: 580, height: 530)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Theme.cardFill)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Theme.border)
-        )
-        .shadow(color: Color.black.opacity(0.3), radius: 24, y: 8)
+        .frame(width: Theme.Size.settingsCard.width, height: Theme.Size.settingsCard.height)
+        .glassSurface(radius: Theme.Radius.card, elevated: true)
     }
 }
 
 struct SettingsTabBar: View {
     @Binding var selection: SettingsTab
+    @Namespace private var underline
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
 
     var body: some View {
         HStack(spacing: 0) {
             ForEach(SettingsTab.allCases) { tab in
-                Button {
+                SettingsTabButton(tab: tab, isSelected: selection == tab, namespace: underline) {
                     selection = tab
-                } label: {
-                    Label(tab.title, systemImage: tab.systemImage)
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(selection == tab ? Color.primary : Color.secondary)
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 10)
-                        .overlay(alignment: .bottom) {
-                            Rectangle()
-                                .fill(selection == tab ? Theme.accent : Color.clear)
-                                .frame(height: 2)
-                        }
-                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
             }
             Spacer()
         }
@@ -81,6 +62,38 @@ struct SettingsTabBar: View {
                 .fill(Theme.border)
                 .frame(height: 1)
         }
+        .animation(reduceMotion ? nil : Theme.Motion.snappy, value: selection)
+    }
+}
+
+struct SettingsTabButton: View {
+    let tab: SettingsTab
+    let isSelected: Bool
+    let namespace: Namespace.ID
+    let action: () -> Void
+    @State var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Label(tab.title, systemImage: tab.systemImage)
+                .font(Theme.Typography.bodyMedium)
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(isSelected || hovering ? Color.primary : Color.secondary)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 10)
+                .overlay(alignment: .bottom) {
+                    if isSelected {
+                        Capsule()
+                            .fill(Theme.accent)
+                            .frame(height: 2.5)
+                            .matchedGeometryEffect(id: "underline", in: namespace)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .animation(Theme.Motion.hover, value: hovering)
     }
 }
 
@@ -92,19 +105,19 @@ struct SettingRow<Accessory: View>: View {
     @ViewBuilder let accessory: () -> Accessory
 
     var body: some View {
-        HStack(alignment: .center, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
+        HStack(alignment: .center, spacing: Theme.Space.l) {
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
                 Text(title)
-                    .font(.system(size: 14.5, weight: .semibold))
+                    .font(Theme.Typography.rowTitle)
                 Text(subtitle)
-                    .font(.system(size: 12.5))
+                    .font(Theme.Typography.secondary)
                     .foregroundStyle(Color.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 12)
+            Spacer(minLength: Theme.Space.m)
             accessory()
         }
-        .padding(.vertical, 14)
+        .padding(.vertical, Theme.Space.section)
     }
 }
 
@@ -126,21 +139,25 @@ struct NumberField: View {
     let placeholder: String
     @Binding var text: String
     let isEnabled: Bool
+    @FocusState var focused: Bool
 
     var body: some View {
         TextField(placeholder, text: $text)
             .textFieldStyle(.plain)
-            .font(.system(size: 14))
-            .padding(.horizontal, 12)
-            .frame(height: 36)
+            .font(Theme.Typography.field)
+            .monospacedDigit()
+            .focused($focused)
+            .padding(.horizontal, Theme.Space.m)
+            .frame(height: Theme.Size.field)
             .background(
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
                     .fill(Theme.fieldFill)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .strokeBorder(Theme.border)
+                RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
+                    .strokeBorder(focused ? Theme.accent : Theme.border, lineWidth: focused ? 1.5 : 1)
             )
+            .animation(Theme.Motion.hover, value: focused)
             .disabled(!isEnabled)
             .opacity(isEnabled ? 1 : 0.5)
             .onChange(of: text) { _, newValue in
@@ -185,7 +202,7 @@ struct GeneralSettingsView: View {
             )
             if let launchError {
                 Text(launchError)
-                    .font(.system(size: 11.5))
+                    .font(Theme.Typography.caption)
                     .foregroundStyle(Theme.destructive)
                     .padding(.bottom, 10)
             }
@@ -201,26 +218,27 @@ struct GeneralSettingsView: View {
             }
             Divider()
             SettingRow(title: "Your data", subtitle: "Back up the history to a file or restore it.") {
-                HStack(spacing: 8) {
+                HStack(spacing: Theme.Space.s) {
                     Button {
                         model.host?.runImport()
                     } label: {
                         Label("Import", systemImage: "square.and.arrow.down")
                     }
-                    .buttonStyle(AccentButtonStyle(kind: .secondary))
+                    .themedButton(.secondary)
 
                     Button {
                         model.host?.runExport()
                     } label: {
                         Label("Export", systemImage: "square.and.arrow.up")
                     }
-                    .buttonStyle(AccentButtonStyle())
+                    .themedButton()
                 }
             }
             Divider()
             HStack {
                 Text("Version \(AppInfo.version) (\(AppInfo.build))")
-                    .font(.system(size: 12))
+                    .font(Theme.Typography.secondary)
+                    .monospacedDigit()
                     .foregroundStyle(Color.secondary)
                 Spacer()
                 Button {
@@ -228,9 +246,9 @@ struct GeneralSettingsView: View {
                 } label: {
                     Label("Quit Clipboard Tool", systemImage: "power")
                 }
-                .buttonStyle(AccentButtonStyle(kind: .secondary))
+                .themedButton(.secondary)
             }
-            .padding(.vertical, 16)
+            .padding(.vertical, Theme.Space.l)
         }
     }
 
@@ -292,18 +310,19 @@ struct StorageSettingsView: View {
 
             if let warning = removalWarning {
                 Label(warning, systemImage: "exclamationmark.triangle.fill")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Color.orange)
-                    .padding(.top, 12)
+                    .font(Theme.Typography.secondary)
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(Theme.warningText)
+                    .padding(.top, Theme.Space.m)
             }
 
             HStack(spacing: 10) {
                 Spacer()
                 Button("Reset") { load() }
-                    .buttonStyle(AccentButtonStyle(kind: .secondary))
+                    .themedButton(.secondary)
                     .disabled(!isDirty)
                 Button("Save") { save() }
-                    .buttonStyle(AccentButtonStyle())
+                    .themedButton()
                     .disabled(!isDirty || !isValid)
             }
             .padding(.top, 18)
@@ -315,23 +334,24 @@ struct StorageSettingsView: View {
                 if confirmClear {
                     HStack(spacing: 8) {
                         Button("Cancel") { confirmClear = false }
-                            .buttonStyle(AccentButtonStyle(kind: .secondary))
+                            .themedButton(.secondary)
                         Button("Delete") {
                             confirmClear = false
                             model.clearHistory()
                         }
-                        .buttonStyle(AccentButtonStyle(kind: .destructive))
+                        .themedButton(.destructive)
                     }
                 } else {
                     Button("Clear…") { confirmClear = true }
-                        .buttonStyle(AccentButtonStyle(kind: .secondary))
+                        .themedButton(.secondary)
                         .disabled(model.items.allSatisfy { $0.isFavorite })
                 }
             }
             Text("Items in history: \(model.items.count)")
-                .font(.system(size: 12))
+                .font(Theme.Typography.secondary)
+                .monospacedDigit()
                 .foregroundStyle(Color.secondary)
-                .padding(.bottom, 12)
+                .padding(.bottom, Theme.Space.m)
         }
         .onAppear {
             if !loaded {
@@ -397,9 +417,9 @@ struct LanguageSettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Choose the language Clipboard Tool uses.")
-                .font(.system(size: 12.5))
+                .font(Theme.Typography.secondary)
                 .foregroundStyle(Color.secondary)
-                .padding(.vertical, 14)
+                .padding(.vertical, Theme.Space.section)
 
             LanguageOptionRow(
                 title: Text("System default"),
@@ -425,21 +445,21 @@ struct LanguageSettingsView: View {
                         .font(.system(size: 18))
                         .foregroundStyle(Theme.accent)
                     Text("Restart Clipboard Tool to use the new language.")
-                        .font(.system(size: 13))
+                        .font(Theme.Typography.body)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer()
                     Button("Restart now") {
                         model.saveNow(synchronously: true)
                         AppRelauncher.relaunch()
                     }
-                    .buttonStyle(AccentButtonStyle())
+                    .themedButton()
                 }
-                .padding(12)
+                .padding(Theme.Space.m)
                 .background(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
                         .fill(Theme.accent.opacity(0.1))
                 )
-                .padding(.top, 14)
+                .padding(.top, Theme.Space.section)
             }
         }
         .padding(.bottom, 12)
@@ -457,13 +477,13 @@ struct LanguageOptionRow: View {
         Button(action: action) {
             HStack(spacing: 12) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 17))
+                    .font(Theme.Typography.iconLarge)
                     .foregroundStyle(isSelected ? Theme.accent : Color.secondary)
                 title
-                    .font(.system(size: 14, weight: .medium))
+                    .font(Theme.Typography.bodyMedium)
                 if let subtitle {
                     Text(subtitle)
-                        .font(.system(size: 12.5))
+                        .font(Theme.Typography.secondary)
                         .foregroundStyle(Color.secondary)
                 }
                 Spacer()
@@ -471,12 +491,13 @@ struct LanguageOptionRow: View {
             .padding(.vertical, 10)
             .padding(.horizontal, 6)
             .background(
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous)
                     .fill(hovering ? Theme.hoverFill : Color.clear)
             )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
+        .animation(Theme.Motion.hover, value: hovering)
     }
 }

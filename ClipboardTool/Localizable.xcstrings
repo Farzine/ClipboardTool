@@ -2521,34 +2521,6 @@
         }
       }
     },
-    "Rate us": {
-      "localizations": {
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "রেটিং দিন"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bewerte uns"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Valóranos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notez-nous"
-          }
-        }
-      }
-    },
     "Record shortcut": {
       "localizations": {
         "bn": {
@@ -3077,34 +3049,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Réglages de stockage enregistrés"
-          }
-        }
-      }
-    },
-    "Suggest a feature": {
-      "localizations": {
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ফিচারের পরামর্শ দিন"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Funktion vorschlagen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sugerir una función"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suggérer une fonction"
           }
         }
       }

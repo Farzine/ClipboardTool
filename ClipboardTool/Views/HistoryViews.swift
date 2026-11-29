@@ -11,7 +11,7 @@ struct HistoryPanel: View {
 
         VStack(spacing: 0) {
             BulkToolbar(model: model, visibleCount: visible.count, selectedCount: selectedCount)
-            Divider()
+            Rectangle().fill(Theme.hairline).frame(height: 1)
             if model.pasteboardAccessDenied {
                 AccessDeniedBanner()
                 Divider()
@@ -23,15 +23,8 @@ struct HistoryPanel: View {
                 itemList(visible)
             }
         }
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Theme.subtleFill)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(Theme.border, lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous))
+        .glassSurface(radius: Theme.Radius.panel)
     }
 
     private var emptyKind: EmptyStateView.Kind {
@@ -81,7 +74,7 @@ struct BulkToolbar: View {
                 model.toggleSelectAll()
             }
             .help("Select all")
-            .padding(.trailing, 12)
+            .padding(.trailing, Theme.Space.m)
 
             IconButton(systemName: "star", help: "Add or remove selected from favorites", isEnabled: selectedCount > 0) {
                 model.favoriteSelected()
@@ -99,17 +92,18 @@ struct BulkToolbar: View {
             Spacer()
 
             Text("\(selectedCount) of \(visibleCount) selected")
-                .font(.system(size: 13.5))
-                .monospacedDigit()
+                .font(Theme.Typography.count)
                 .foregroundStyle(Color.secondary)
+                .contentTransition(.numericText())
+                .animation(Theme.Motion.hover, value: selectedCount)
                 .padding(.trailing, 6)
 
             IconButton(systemName: "plus", size: 17, help: "Add an item") {
                 model.beginNewItem()
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.horizontal, Theme.Space.m)
+        .padding(.vertical, Theme.Space.toolbarVertical)
     }
 
     private var checkState: CheckState {
@@ -135,7 +129,7 @@ struct HistoryRowView: View {
                 CheckboxView(state: isSelected ? .on : .off) {
                     model.toggleSelection(item.id)
                 }
-                .padding(.trailing, 4)
+                .padding(.trailing, Theme.Space.xs)
 
                 Button {
                     model.copy(item)
@@ -143,7 +137,7 @@ struct HistoryRowView: View {
                     HStack(spacing: 14) {
                         TimeBadge(isCurrent: isCurrent, date: item.lastCopiedAt, now: now)
                         Text(item.preview)
-                            .font(.system(size: 13.5))
+                            .font(Theme.Typography.body)
                             .lineLimit(1)
                             .truncationMode(.tail)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -167,22 +161,31 @@ struct HistoryRowView: View {
                     model.beginEditing(item)
                 }
                 Text(String(item.characterCount))
-                    .font(.system(size: 13))
-                    .monospacedDigit()
+                    .font(Theme.Typography.count)
                     .foregroundStyle(Color.secondary)
                     .lineLimit(1)
-                    .frame(width: 48, alignment: .leading)
+                    .frame(width: Theme.Size.countColumn, alignment: .leading)
                     .help("Characters")
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(rowBackground)
+            .padding(.horizontal, Theme.Space.m)
+            .padding(.vertical, Theme.Space.rowVertical)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous)
+                    .fill(rowBackground)
+                    .padding(.horizontal, Theme.Space.xs)
+                    .padding(.vertical, 1)
+            )
 
             if showsDivider {
-                Divider()
+                Rectangle()
+                    .fill(Theme.hairline)
+                    .frame(height: 1)
+                    .padding(.horizontal, Theme.Space.m)
+                    .opacity(isHighlighted ? 0 : 1)
             }
         }
         .onHover { hovering = $0 }
+        .animation(Theme.Motion.hover, value: hovering)
         .contextMenu {
             Button("Copy") { model.copy(item) }
             Button("Edit…") { model.beginEditing(item) }
@@ -211,14 +214,21 @@ struct TimeBadge: View {
     let now: Date
 
     var body: some View {
-        Text(isCurrent ? String(localized: "COPIED") : RelativeTime.badge(for: date, now: now))
-            .font(.system(size: 11, weight: .bold))
+        let label = Text(isCurrent ? String(localized: "COPIED") : RelativeTime.badge(for: date, now: now))
+            .font(isCurrent ? Theme.Typography.pill : Theme.Typography.badge)
             .tracking(0.8)
             .lineLimit(1)
             .minimumScaleFactor(0.75)
-            .foregroundStyle(isCurrent ? Color.white : Color.primary.opacity(0.85))
-            .frame(width: 100, height: 24)
-            .background(Capsule().fill(isCurrent ? Theme.accent : Theme.badgeFill))
+            .frame(width: Theme.Size.badge.width, height: Theme.Size.badge.height)
+        if isCurrent {
+            label
+                .foregroundStyle(Color.white)
+                .glassSurface(in: Capsule(), tint: Theme.accent)
+        } else {
+            label
+                .foregroundStyle(Color.secondary)
+                .background(Capsule().fill(Theme.quietBadgeFill))
+        }
     }
 }
 
@@ -230,16 +240,17 @@ struct EmptyStateView: View {
         VStack(spacing: 10) {
             Image(systemName: icon)
                 .font(.system(size: 34, weight: .light))
-                .foregroundStyle(Theme.accent.opacity(0.85))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(Theme.accent)
             Text(title)
-                .font(.system(size: 15, weight: .semibold))
+                .font(Theme.Typography.section)
             Text(message)
-                .font(.system(size: 12.5))
+                .font(Theme.Typography.secondary)
                 .foregroundStyle(Color.secondary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 340)
         }
-        .padding(24)
+        .padding(Theme.Space.xl)
     }
 
     private var icon: String {
@@ -277,9 +288,10 @@ struct AccessDeniedBanner: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(Color.orange)
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(Theme.warning)
             Text("Clipboard access is blocked. Allow Clipboard Tool in System Settings › Privacy & Security › Paste from Other Apps.")
-                .font(.system(size: 12))
+                .font(Theme.Typography.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
             Button("Open Settings") {
@@ -287,9 +299,9 @@ struct AccessDeniedBanner: View {
                     openURL(url)
                 }
             }
-            .buttonStyle(AccentButtonStyle(kind: .secondary))
+            .themedButton(.secondary)
         }
         .padding(10)
-        .background(Color.orange.opacity(0.1))
+        .background(Theme.warning.opacity(0.1))
     }
 }

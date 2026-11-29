@@ -26,7 +26,7 @@ fail() { printf '\033[1;31m✗\033[0m %s\n' "$1" >&2; exit 1; }
 
 quit_running_app() {
   if pgrep -x "$APP_NAME" >/dev/null 2>&1; then
-    say "Quitting the running copy of $APP_NAME…"
+    say "Quitting the running copy of ${APP_NAME}…"
     osascript -e "tell application id \"$BUNDLE_ID\" to quit" >/dev/null 2>&1 || true
     for _ in 1 2 3 4 5; do
       pgrep -x "$APP_NAME" >/dev/null 2>&1 || break
